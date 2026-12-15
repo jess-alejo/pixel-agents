@@ -1,4 +1,5 @@
 import type { AgentWorktree, AgentWorktreeChanged } from '../../core/src/messages.js';
+import type { SeatAssignments } from './seatAssignments.js';
 import type { AgentState } from './types.js';
 
 /** Reads the name the user gave a session from its transcript
@@ -23,6 +24,19 @@ export function agentNickname(
   }
 }
 
+/** The seat assigned to the agent's name (its Nickname, else its session
+ *  name: the name its label shows), if any. The office seats it there when
+ *  the seat is free, and otherwise as usual. */
+export function assignedSeatId(
+  agent: AgentState,
+  readSessionName?: SessionNameReader,
+  seats?: SeatAssignments,
+): string | undefined {
+  if (!seats) return undefined;
+  const name = agentNickname(agent, readSessionName);
+  return name ? seats[name] : undefined;
+}
+
 /**
  * The `agentCreated` message announcing an agent to the office: one builder
  * for both surfaces, so a field added here reaches both. `seatId` is the seat
@@ -32,6 +46,7 @@ export function agentCreatedMessage(
   id: number,
   agent: AgentState,
   readSessionName?: SessionNameReader,
+  seats?: SeatAssignments,
 ): Record<string, unknown> {
   return {
     type: 'agentCreated',
@@ -45,7 +60,7 @@ export function agentCreatedMessage(
     hooksOnly: agent.hooksOnly || undefined,
     palette: agent.palette,
     repeat: agent.repeat,
-    seatId: agent.seatId,
+    seatId: assignedSeatId(agent, readSessionName, seats) ?? agent.seatId,
     // The office shows name and branch; the folder stays server-side.
     worktree: officeWorktree(agent),
     nickname: agentNickname(agent, readSessionName),

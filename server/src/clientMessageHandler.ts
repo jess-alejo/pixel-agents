@@ -11,7 +11,7 @@ import {
 } from './adapterSettings.js';
 import { resendAgentActivity } from './agentActivityResend.js';
 import { buildAgentDiagnostics } from './agentDiagnostics.js';
-import { existingAgentNicknames, existingAgentWorktrees } from './agentMessages.js';
+import { assignedSeatId, existingAgentNicknames, existingAgentWorktrees } from './agentMessages.js';
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import {
@@ -73,6 +73,7 @@ import {
   readSessionName,
 } from './providers/index.js';
 import { recentCharactersMessage } from './recentCharacters.js';
+import { readSeatAssignments } from './seatAssignments.js';
 import { parseUploadDirectory } from './terminal/fileUploads.js';
 import { closeStandaloneAgent } from './terminal/standaloneClose.js';
 import {
@@ -821,6 +822,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   const directoryNames: Record<number, string> = {};
   const externalAgents: Record<number, boolean> = {};
   const persistedSeats = adapter?.loadSeats() ?? {};
+  const assignedSeats = readSeatAssignments();
   const agentMeta: Record<number, { palette?: number; repeat?: number; seatId?: string }> = {};
   for (const [id, agent] of store) {
     agentIds.push(id);
@@ -834,7 +836,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
     agentMeta[id] = {
       palette: agent.palette,
       repeat: agent.repeat,
-      seatId: persisted?.seatId,
+      seatId: assignedSeatId(agent, readSessionName, assignedSeats) ?? persisted?.seatId,
     };
   }
   // Before the agents, so their cards appear in order rather than reshuffle.
