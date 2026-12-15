@@ -22,6 +22,12 @@ export { copyHookScript } from './hook/claude/claudeHookInstaller.js';
  *  one) and `hooksConsentResponse` resolves its provider id against it. */
 export const hookProviders: readonly HookProvider[] = [claudeProvider];
 
+/** The first provider that names its sessions (HookProvider.sessionName):
+ *  labels an agent with no Nickname by the name its session was given. */
+const namingProvider = hookProviders.find((provider) => provider.sessionName);
+export const readSessionName: ((transcriptPath: string) => string | undefined) | undefined =
+  namingProvider && ((transcriptPath) => namingProvider.sessionName?.(transcriptPath));
+
 /** Resolve a wire-supplied provider id, or undefined for an unknown one —
  *  the caller writes nothing on undefined (fail-closed, like a junk choice). */
 export function hookProviderById(id: unknown): HookProvider | undefined {

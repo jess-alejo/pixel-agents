@@ -427,6 +427,11 @@ export interface HookProvider {
    *  recent conversations; undefined = this provider names no conversations
    *  (and is never asked to resume one). */
   conversationTitle?(transcriptPath: string): string | undefined;
+  /** The name the user gave a session (Claude: `--name` or /rename), never a
+   *  generated title, or undefined when it has none. Labels an agent that has
+   *  no Nickname, so agents started outside the office read by their role.
+   *  Undefined = this provider's sessions have no names of their own. */
+  sessionName?(transcriptPath: string): string | undefined;
   /** This CLI's own messaging between its running sessions (Claude: the
    *  SendMessage tool, which leaves a message in another session's inbox for it
    *  to read at its next turn). The office cannot send through it (only a

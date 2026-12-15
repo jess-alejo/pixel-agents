@@ -20,6 +20,25 @@ import { CONVERSATION_TITLE_MAX_CHARS, CONVERSATION_TITLE_SCAN_BYTES } from './c
  * window's edge fails to parse and is skipped.
  */
 export function conversationTitle(transcriptPath: string): string | undefined {
+  const titles = readTitles(transcriptPath);
+  const title = titles && (titles.custom ?? titles.ai ?? titles.prompt);
+  return title ? clip(title) : undefined;
+}
+
+/**
+ * The name the user gave the session (`claude --name`, or /rename), read from
+ * its transcript like conversationTitle, or undefined when it has none. Never
+ * a generated title or a prompt: those describe the work, not who does it.
+ */
+export function sessionName(transcriptPath: string): string | undefined {
+  const name = readTitles(transcriptPath)?.custom;
+  return name ? clip(name) : undefined;
+}
+
+/** The newest title of each kind, the tail's rename winning over the head's
+ *  (see conversationTitle for the two windows), or undefined when the
+ *  transcript cannot be read. */
+function readTitles(transcriptPath: string): Titles | undefined {
   let fd: number;
   try {
     fd = fs.openSync(transcriptPath, 'r');
@@ -34,8 +53,11 @@ export function conversationTitle(transcriptPath: string): string | undefined {
       late.custom === undefined && size > CONVERSATION_TITLE_SCAN_BYTES
         ? titlesIn(readChunk(fd, 0, CONVERSATION_TITLE_SCAN_BYTES))
         : {};
-    const title = late.custom ?? early.custom ?? late.ai ?? early.ai ?? late.prompt ?? early.prompt;
-    return title ? clip(title) : undefined;
+    return {
+      custom: late.custom ?? early.custom,
+      ai: late.ai ?? early.ai,
+      prompt: late.prompt ?? early.prompt,
+    };
   } catch {
     return undefined;
   } finally {

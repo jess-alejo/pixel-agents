@@ -1,12 +1,38 @@
 import type { AgentWorktree, AgentWorktreeChanged } from '../../core/src/messages.js';
 import type { AgentState } from './types.js';
 
+/** Reads the name the user gave a session from its transcript
+ *  (HookProvider.sessionName). */
+export type SessionNameReader = (transcriptPath: string) => string | undefined;
+
+/**
+ * The Nickname the office shows for an agent: the one it was launched with,
+ * else the name the user gave its session (`claude --name en-developer`), so
+ * agents started outside the office are told apart by role. The session name
+ * is read for the message only, never stored as the agent's Nickname.
+ */
+export function agentNickname(
+  agent: AgentState,
+  readSessionName?: SessionNameReader,
+): string | undefined {
+  if (agent.nickname) return agent.nickname;
+  try {
+    return readSessionName?.(agent.jsonlFile) || undefined;
+  } catch {
+    return undefined; // no transcript yet
+  }
+}
+
 /**
  * The `agentCreated` message announcing an agent to the office: one builder
  * for both surfaces, so a field added here reaches both. `seatId` is the seat
  * a resumed agent asks for (only the standalone launcher sets it).
  */
-export function agentCreatedMessage(id: number, agent: AgentState): Record<string, unknown> {
+export function agentCreatedMessage(
+  id: number,
+  agent: AgentState,
+  readSessionName?: SessionNameReader,
+): Record<string, unknown> {
   return {
     type: 'agentCreated',
     id,
@@ -22,7 +48,7 @@ export function agentCreatedMessage(id: number, agent: AgentState): Record<strin
     seatId: agent.seatId,
     // The office shows name and branch; the folder stays server-side.
     worktree: officeWorktree(agent),
-    nickname: agent.nickname,
+    nickname: agentNickname(agent, readSessionName),
     launchedBy: agent.launchedBy,
   };
 }
@@ -57,16 +83,19 @@ export function existingAgentWorktrees(
 }
 
 /**
- * `existingAgents.nicknames`: the Nickname of every agent launched with one,
- * keyed by id, so a reload or reconnect keeps it on the card and label. One
- * builder for both surfaces, like existingAgentWorktrees.
+ * `existingAgents.nicknames`: the Nickname of every agent that has one (see
+ * agentNickname), keyed by id, so a reload or reconnect keeps it on the card
+ * and label, and picks up a session name written after the agent appeared.
+ * One builder for both surfaces, like existingAgentWorktrees.
  */
 export function existingAgentNicknames(
   agents: Iterable<[number, AgentState]>,
+  readSessionName?: SessionNameReader,
 ): Record<number, string> {
   const out: Record<number, string> = {};
   for (const [id, agent] of agents) {
-    if (agent.nickname) out[id] = agent.nickname;
+    const nickname = agentNickname(agent, readSessionName);
+    if (nickname) out[id] = nickname;
   }
   return out;
 }

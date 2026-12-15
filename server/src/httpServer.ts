@@ -25,7 +25,7 @@ import { registerExternalAssetRoutes } from './externalAssetRoutes.js';
 import type { ExternalAssets } from './externalAssets.js';
 import type { OfficeMcpFeature } from './mcp/composeOfficeMcp.js';
 import type { PcShellRegistry, PcShellView } from './pcShells.js';
-import { hookProviderById } from './providers/index.js';
+import { hookProviderById, readSessionName } from './providers/index.js';
 import { printingFolders } from './terminal/terminalPaths.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
@@ -320,7 +320,7 @@ function registerWebSocketRoute(
 
     // Pipe store events to WebSocket client
     const onAgentAdded = (id: number, agent: AgentState) => {
-      safeSend(socket, agentCreatedMessage(id, agent));
+      safeSend(socket, agentCreatedMessage(id, agent, readSessionName));
     };
 
     const onAgentRemoved = (id: number) => {

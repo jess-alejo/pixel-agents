@@ -66,7 +66,12 @@ import {
   replayIntroAsks,
   returningToOffice,
 } from './providers/hook/consentGate.js';
-import { claudeProvider, hookProviderById, hookProviders } from './providers/index.js';
+import {
+  claudeProvider,
+  hookProviderById,
+  hookProviders,
+  readSessionName,
+} from './providers/index.js';
 import { recentCharactersMessage } from './recentCharacters.js';
 import { parseUploadDirectory } from './terminal/fileUploads.js';
 import { closeStandaloneAgent } from './terminal/standaloneClose.js';
@@ -841,7 +846,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
     directoryNames,
     externalAgents,
     worktrees: existingAgentWorktrees(store),
-    nicknames: existingAgentNicknames(store),
+    nicknames: existingAgentNicknames(store, readSessionName),
   });
 
   // 6b. The live PC shells, privileged offices only: a view-only office sees
